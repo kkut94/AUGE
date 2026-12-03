@@ -39,3 +39,11 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Generated native projects (Continuous Native Generation)
+/android
+/ios
+
+# Test / tooling output
+coverage/
+/dist-android

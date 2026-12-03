@@ -39,3 +39,12 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## AUGE project rules
+
+- The product spec + `docs/SPEC_AMENDMENTS.md` are the source of truth. Record any design or behaviour change there.
+- Track phase status in `docs/PROGRESS.md`. Build one phase at a time; demonstrate it works before moving on.
+- Use only design tokens from `src/theme` and components from `src/components`. Never hardcode colours/sizes.
+- Never present sample data as real usage — wrap it with `SampleDataNotice`.
+- Run `npm run verify` before declaring work done.
+- In restricted-network environments, `expo install` needs `EXPO_OFFLINE=1`.
