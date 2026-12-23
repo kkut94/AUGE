@@ -9,43 +9,48 @@ usage insights. Built with **Expo SDK 58 · React Native 0.88 · TypeScript**.
 The product specification is the source of truth — see `docs/` and
 [`docs/PROGRESS.md`](docs/PROGRESS.md) for what is built so far.
 
-## Requirements (Windows 11)
+## Requirements (Windows 11) — no Android Studio needed
 
-- Node.js 22 LTS
-- Git
-- For running on your phone: **Android Studio** (for the Android SDK + `adb`)
-  *or* an [Expo account](https://expo.dev) to build in the cloud with EAS.
-- A physical Android phone with **Developer options → USB debugging** enabled.
+- [Node.js 22 LTS](https://nodejs.org) and [Git](https://git-scm.com)
+- An Android phone on the **same Wi-Fi** as your PC
+- **Expo Go** from the Play Store (for Phases 1–4)
+- A free [Expo account](https://expo.dev/signup) (for Phase 5+ cloud builds)
 
 ## Setup
 
 ```bash
+git clone https://github.com/kkut94/AUGE.git
+cd AUGE
 npm install
 ```
 
-## Run
+## Run on your phone
 
-AUGE uses native modules, so it runs in a **development build**, not Expo Go.
-
-**Option A — build locally (Android Studio installed, phone plugged in via USB):**
+### Now (Phases 1–4): Expo Go
 
 ```bash
-npx expo run:android
+npx expo start --go
 ```
 
-**Option B — build in the cloud with EAS, then install the APK on your phone:**
+Scan the QR code with Expo Go. Code changes appear on the phone instantly.
+
+### Later (Phase 5+): cloud development build with EAS
+
+Usage monitoring needs custom Kotlin code, which Expo Go can't load. EAS
+builds the Android app on Expo's servers — still no Android Studio:
 
 ```bash
+npx eas-cli@latest login
 npx eas-cli@latest build --profile development --platform android
 ```
 
-After the development build is installed once, day-to-day work only needs:
+Open the link EAS gives you on your phone, install the APK, then run:
 
 ```bash
 npx expo start --dev-client
 ```
 
-**Quick UI preview in a browser** (no phone needed; native features unavailable):
+### Browser preview (no phone)
 
 ```bash
 npx expo start --web
