@@ -5,7 +5,7 @@ Spec changes are recorded in [SPEC_AMENDMENTS.md](SPEC_AMENDMENTS.md).
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Project foundation | ✅ Done (native build pending on device — see below) |
+| 0 | Project foundation | ✅ Done |
 | 1 | Design system | ✅ Done |
 | 2 | UI implementation | ⏳ Next |
 | 3 | Local data & business logic | — |
@@ -30,8 +30,8 @@ Verified
 - `expo export --platform android` produces a Hermes bundle (all JS compiles for Android).
 - `expo-doctor`: 18/20 checks pass; the 2 failures need network access to Expo's servers.
 
-**Not yet verified (needs your Windows PC + phone):** native development build
-(`npx expo run:android` or EAS). The cloud workspace has no Android SDK.
+- ✅ Runs on the developer's physical Android phone via Expo Go (Windows 11, `npx expo start --go`).
+- Native development build (EAS) not needed until Phase 5; Android Studio is not used.
 
 ## Phase 1 — Design system
 
