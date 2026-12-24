@@ -7,7 +7,7 @@ Spec changes are recorded in [SPEC_AMENDMENTS.md](SPEC_AMENDMENTS.md).
 |---|---|---|
 | 0 | Project foundation | ✅ Done |
 | 1 | Design system | ✅ Done |
-| 2 | UI implementation | ✅ Done (awaiting your on-phone review) |
+| 2 | UI implementation | ✅ Done |
 | 3 | Local data & business logic | ⏳ Next |
 | 4 | Focus & notifications | — |
 | 5 | Android monitoring feasibility | — |
@@ -70,6 +70,7 @@ Verified
 - 111 automated tests pass (cold + warm cache). New integration tests drive every flow through the real router: onboarding → home, add/validate/edit/pause/remove a limit, duplicate prevention, emergency access per commitment mode, focus lifecycle, insights ranges.
 - Bug found & fixed by tests: finishing onboarding stacked a second Home screen (Back would show a duplicate). A regression test now asserts a single Home.
 - Android Hermes bundle builds (7.5 MB). All 13 screens screenshotted in light + dark, zero console errors.
+- ✅ Runs on the physical Android phone via Expo Go (fresh clone at `C:\dev\auge`).
 
 ## Known limitations
 - Android live blur is not used (needs every screen wrapped in a blur target); glass is simulated with translucency — spec §4.4 fallback.
