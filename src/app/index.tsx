@@ -1,6 +1,9 @@
 import { Redirect } from 'expo-router';
 
-/** Entry route. Onboarding gating is added in Phase 2. */
+import { usePreferencesStore } from '@/stores/preferencesStore';
+
+/** Entry route: first-time users go through onboarding (spec §16). */
 export default function Index() {
-  return <Redirect href="/home" />;
+  const done = usePreferencesStore((s) => s.hasCompletedOnboarding);
+  return <Redirect href={done ? '/home' : '/onboarding'} />;
 }

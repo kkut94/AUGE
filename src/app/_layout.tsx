@@ -6,10 +6,13 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { usePreferencesHydrated } from '@/hooks/useHydrated';
+import { useStoresHydrated } from '@/hooks/useHydrated';
 import { ThemeProvider, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/** Keep the tabs underneath any screen opened directly (deep links, notifications). */
+export const unstable_settings = { anchor: '(tabs)' };
 
 function ThemedStack() {
   const theme = useTheme();
@@ -23,7 +26,14 @@ function ThemedStack() {
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="onboarding/index" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="app-details/[id]" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="limit-reached/[id]" options={{ animation: 'fade' }} />
+        <Stack.Screen name="modals/add-app" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="modals/edit-limit" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="modals/emergency-access" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="design-system" options={{ animation: 'slide_from_right' }} />
       </Stack>
     </>
@@ -32,7 +42,7 @@ function ThemedStack() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
-  const hydrated = usePreferencesHydrated();
+  const hydrated = useStoresHydrated();
   // If fonts fail we still start — system font is the documented fallback (spec §4.5).
   const ready = (fontsLoaded || !!fontError) && hydrated;
 

@@ -16,6 +16,8 @@ export type ColorTokens = {
   primaryStrong: string;
   /** Text/icon colour drawn on top of `primary`. */
   onPrimary: string;
+  /** Unfilled track drawn on top of accent surfaces. */
+  onPrimaryTrack: string;
   secondary: string;
   /** Soft tinted fill behind accent icons, chips, selected states. */
   primarySoft: string;
@@ -55,6 +57,7 @@ export const lightColors: ColorTokens = {
   primary: '#946BE6', // nudged from #9870E8 to reach 3:1 on backgroundSecondary
   primaryStrong: '#6A45CF',
   onPrimary: '#FFFFFF',
+  onPrimaryTrack: 'rgba(255,255,255,0.28)',
   secondary: '#8A8FF2',
   primarySoft: '#E8DEFF',
   card: '#FFFFFF',
@@ -86,6 +89,7 @@ export const darkColors: ColorTokens = {
   primary: '#A98AF5',
   primaryStrong: '#BFA6FA',
   onPrimary: '#11101B',
+  onPrimaryTrack: 'rgba(17,16,27,0.18)',
   secondary: '#8996F4',
   primarySoft: '#2E2748',
   card: '#201E30',

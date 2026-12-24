@@ -7,10 +7,22 @@
 4. **Persistence** — SQLite for structured data (Phase 3); AsyncStorage for small preferences.
 5. **Native Android** — local Expo module in Kotlin (Phase 5), typed interface in `src/native`.
 
+## Data flow (Phase 2)
+```
+sampleStore (temporary) ─┐
+                         ├─> useLimits.ts ──> budgetEngine.deriveLimitStatus ──> screens
+preferencesStore ────────┘        ▲
+                     Phase 3: SQLite repositories plug in here
+```
+Pure logic lives outside React and is unit-tested: `services/budgets/budgetEngine.ts`,
+`features/focus/focusTimer.ts`, `features/insights/insightsData.ts`, `features/app-limits/limitSchema.ts`.
+
 ## Navigation
 Expo Router (file-based). Root `Stack` → `(tabs)` group with a JS `Tabs`
 navigator and a custom floating tab bar (`BottomNavigation`). Modals and detail
-screens are pushed on the root stack.
+screens are pushed on the root stack. The stack is anchored on `(tabs)` (`unstable_settings.anchor`) so
+a screen opened directly always has the tabs beneath it; use `router.dismissTo('/home')` — not `replace` —
+to return to a tab, or a duplicate tab stack is created.
 
 ## Theme flow
 `preferencesStore.themePreference` (persisted) + OS colour scheme →

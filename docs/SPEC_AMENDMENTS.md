@@ -36,3 +36,13 @@ Spec §18.2 lists `src/native/android/`. With Continuous Native Generation the
 
 ## A-004 · Developer-only design gallery (Phase 1)
 Added `/design-system` route, shown in Settings only in development builds.
+
+## A-005 · Phase 2 decisions
+- **Sample data store** (`src/features/sample`) is persisted to AsyncStorage *temporarily* so the app can be tested on a phone across restarts. Screens read through `src/features/app-limits/useLimits.ts`, the single swap point for SQLite (Phase 3) and real usage (Phase 5).
+- **Commitment mode is global** (Settings) rather than per limit. The `app_limits.commitment_mode` column from §17.2 remains available if per-app modes are wanted later.
+- **Emergency access = temporary permission** (status *Temporarily allowed* until expiry), not an increase to the daily allowance (§11.3 allows either). Strict-mode wait defaults to 30 s.
+- **Destructive actions use a tap-twice confirm button** instead of a native dialog, so behaviour is identical on every platform and with screen readers.
+- **Limit-reached screen** is reachable as a labelled *Preview* from App details until Phase 6 can show it for real.
+- **"Time saved" stat omitted** from Home: no defensible calculation exists yet (§6.2). Replaced by *Apps on track*.
+- **Insights custom date range** deferred to Phase 7.
+- **New tokens:** `onPrimaryTrack`.

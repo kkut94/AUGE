@@ -7,8 +7,8 @@ Spec changes are recorded in [SPEC_AMENDMENTS.md](SPEC_AMENDMENTS.md).
 |---|---|---|
 | 0 | Project foundation | ✅ Done |
 | 1 | Design system | ✅ Done |
-| 2 | UI implementation | ⏳ Next |
-| 3 | Local data & business logic | — |
+| 2 | UI implementation | ✅ Done (awaiting your on-phone review) |
+| 3 | Local data & business logic | ⏳ Next |
 | 4 | Focus & notifications | — |
 | 5 | Android monitoring feasibility | — |
 | 6 | Enforcement | — |
@@ -51,6 +51,29 @@ Verified
 - Integration tests render the real router: tabs navigate, theme change applies and is written to storage.
 - Visual check of every component in light and dark (web render), zero console errors.
 
+## Phase 2 — UI implementation
+
+Delivered (all buttons work; numbers are clearly labelled sample data)
+- **Onboarding** (6 steps): welcome, how it works, goals, permissions explained (nothing requested yet), choose apps, set budgets. Progress resumes after a restart; replayable from Settings.
+- **Home**: greeting, honest "monitoring isn't connected" banner, available-today card, 4 stat cards, app cards, live focus card, start-focus action, daily summary. Empty state + "Explore with sample apps".
+- **Limits**: active/paused lists, add button, "blocking isn't available" notice.
+- **Add app** (search, duplicate prevention), **New/Edit limit** (preset + custom allowance, warning threshold, restriction toggle, Zod validation with inline errors, remove).
+- **App details**: progress ring, allowance/used/remaining, 7-day chart with budget line, settings, edit, pause/resume, remove (confirm), limit-screen preview.
+- **Limit reached**: calm screen with budget, used, reset time, return + emergency actions; labelled "Preview" until blocking exists.
+- **Emergency access**: 5/10/15/custom, optional reason, commitment friction (Flexible = instant, Balanced = confirm, Strict = confirm + 30s wait). Recorded; original budget untouched.
+- **Focus**: presets + custom, ring countdown, start/pause/resume/end, auto-complete, today's history (completed vs ended early).
+- **Insights**: Today / Yesterday / 7 / 30 days; stats, usage-by-hour/day chart (tap for values), by-app breakdown, budget adherence, "show numbers as a list".
+- **Settings**: appearance, notification preferences, permission/capability status (honest), commitment + emergency config, data & privacy, about.
+- Pure, tested logic: budget engine (`src/services/budgets`), focus timer state machine, insights calculations, limit validation.
+
+Verified
+- 111 automated tests pass (cold + warm cache). New integration tests drive every flow through the real router: onboarding → home, add/validate/edit/pause/remove a limit, duplicate prevention, emergency access per commitment mode, focus lifecycle, insights ranges.
+- Bug found & fixed by tests: finishing onboarding stacked a second Home screen (Back would show a duplicate). A regression test now asserts a single Home.
+- Android Hermes bundle builds (7.5 MB). All 13 screens screenshotted in light + dark, zero console errors.
+
 ## Known limitations
 - Android live blur is not used (needs every screen wrapped in a blur target); glass is simulated with translucency — spec §4.4 fallback.
-- Home / Limits / Focus / Insights are placeholders until Phase 2.
+- Data is SAMPLE data in a temporary store (`src/features/sample`); Phase 3 moves to SQLite.
+- A running focus session is in memory only; persistence across restarts is Phase 4 (timer is already timestamp-based).
+- Insights custom date range deferred to Phase 7 (charts).
+- No real usage monitoring or blocking (Phases 5–6); the UI says so everywhere it matters.

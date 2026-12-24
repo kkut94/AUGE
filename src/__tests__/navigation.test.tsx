@@ -10,7 +10,7 @@ const APP_DIR = path.resolve(__dirname, '../app');
 describe('app shell', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
-    usePreferencesStore.setState(defaultPreferences);
+    usePreferencesStore.setState({ ...defaultPreferences, hasCompletedOnboarding: true });
   });
 
   it('opens on Home and shows all five tabs', async () => {
@@ -26,7 +26,7 @@ describe('app shell', () => {
     await renderRouter(APP_DIR, { initialUrl: '/' });
     await screen.findByText('Make today intentional.');
     await act(async () => {
-      fireEvent.press(screen.getByTestId('tab-focus'));
+      await fireEvent.press(screen.getByTestId('tab-focus'));
     });
     expect(await screen.findByText('Protect time for what matters.')).toBeTruthy();
     expect(screen).toHavePathname('/focus');
@@ -37,7 +37,7 @@ describe('app shell', () => {
     await screen.findByText('Make AUGE yours.');
     const dark = screen.getByRole('radio', { name: 'Dark' });
     await act(async () => {
-      fireEvent.press(dark);
+      await fireEvent.press(dark);
     });
     expect(usePreferencesStore.getState().themePreference).toBe('dark');
     expect(screen.getByRole('radio', { name: 'Dark' }).props.accessibilityState).toMatchObject({ selected: true });
@@ -49,7 +49,7 @@ describe('app shell', () => {
     await renderRouter(APP_DIR, { initialUrl: '/settings' });
     await screen.findByText('Make AUGE yours.');
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: /Design system/ }));
+      await fireEvent.press(screen.getByRole('button', { name: /Design system/ }));
     });
     expect(await screen.findByText('Every AUGE building block.')).toBeTruthy();
     expect(screen).toHavePathname('/design-system');
