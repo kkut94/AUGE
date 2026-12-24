@@ -18,7 +18,7 @@ import {
 } from '@/components';
 import { budgetPresets } from '@/features/app-limits/limitSchema';
 import { sampleCatalog } from '@/features/sample/sampleCatalog';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { useDataStore } from '@/stores/dataStore';
 import { usePreferencesStore, type Goal } from '@/stores/preferencesStore';
 import { radii, screenPadding, spacing, useTheme } from '@/theme';
 
@@ -49,16 +49,16 @@ export default function Onboarding() {
   const selectedGoals = usePreferencesStore((s) => s.goals);
   const setGoals = usePreferencesStore((s) => s.setGoals);
   const completeOnboarding = usePreferencesStore((s) => s.completeOnboarding);
-  const addApp = useSampleStore((s) => s.addApp);
+  const addApp = useDataStore((s) => s.addApp);
 
   const [selected, setSelected] = useState<string[]>([]);
   const [budgets, setBudgets] = useState<Record<string, number>>({});
 
   const go = (n: number) => setStep(Math.max(0, Math.min(STEPS - 1, n)));
-  const finish = () => {
+  const finish = async () => {
     for (const pkg of selected) {
       const app = sampleCatalog.find((c) => c.packageName === pkg);
-      if (app) addApp(app, { dailyBudgetSeconds: budgets[pkg] ?? 30 * 60, warningThresholdSeconds: 5 * 60, enforcementEnabled: true });
+      if (app) await addApp(app, { dailyBudgetSeconds: budgets[pkg] ?? 30 * 60, warningThresholdSeconds: 5 * 60, enforcementEnabled: true });
     }
     completeOnboarding();
     // The tabs are already anchored underneath — reveal them instead of pushing a second copy.
@@ -184,7 +184,7 @@ export default function Onboarding() {
           {selected.length === 0 ? (
             <GlassCard>
               <AugeText variant="body" color="textSecondary">
-                No apps selected. You can add apps from the Limits tab whenever you're ready.
+                No apps selected. You can add apps from the Limits tab whenever you’re ready.
               </AugeText>
             </GlassCard>
           ) : (

@@ -5,13 +5,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon, AugeText, EmptyState, GlassCard, SampleDataNotice, Screen, ScreenHeader, StatusPill, TextField } from '@/components';
 import { sampleCatalog } from '@/features/sample/sampleCatalog';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { useDataStore } from '@/stores/dataStore';
 import { spacing, useTheme } from '@/theme';
 
 export default function AddAppModal() {
   const router = useRouter();
   const { colors } = useTheme();
-  const monitored = useSampleStore((s) => s.apps);
+  const monitored = useDataStore((s) => s.apps);
   const [query, setQuery] = useState('');
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();

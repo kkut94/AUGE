@@ -19,10 +19,11 @@ export type ListRowProps = {
   onSwitchChange?: (value: boolean) => void;
   divider?: boolean;
   destructive?: boolean;
+  testID?: string;
 };
 
 /** Row for settings-style lists. Put several inside a <GlassCard padded={false}>. */
-export function ListRow({ icon: Icon, title, subtitle, trailing, onPress, switchValue, onSwitchChange, divider, destructive }: ListRowProps) {
+export function ListRow({ icon: Icon, title, subtitle, trailing, onPress, switchValue, onSwitchChange, divider, destructive, testID }: ListRowProps) {
   const { colors } = useTheme();
   const hasSwitch = switchValue !== undefined && !!onSwitchChange;
   const titleColor = destructive ? colors.error : colors.text;
@@ -72,6 +73,7 @@ export function ListRow({ icon: Icon, title, subtitle, trailing, onPress, switch
   if (onPress && !hasSwitch) {
     return (
       <Pressable
+        testID={testID}
         accessibilityRole="button"
         accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
         onPress={() => {

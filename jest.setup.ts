@@ -9,3 +9,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 // give async queries (findBy*) room so tests aren't flaky.
 configure({ asyncUtilTimeout: 10000 });
 jest.setTimeout(30000);
+
+// expo-sqlite is native-only. Tests swap in Node's built-in SQLite, so every
+// query still runs against a real SQLite engine (fresh in-memory DB per open).
+jest.mock('@/services/database/expoDatabase', () => ({
+  DATABASE_NAME: 'auge.db',
+  openExpoDatabase: async () => require('@/services/database/testing/nodeDatabase').openNodeDatabase(),
+}));

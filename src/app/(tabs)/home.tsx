@@ -16,11 +16,11 @@ import {
   UsageProgress,
 } from '@/components';
 import { AppLimitCard } from '@/features/app-limits/AppLimitCard';
-import { MONITORING_AVAILABLE, useLimitViews } from '@/features/app-limits/useLimits';
+import { MONITORING_AVAILABLE, useLimitViews, useUsageMode } from '@/features/app-limits/useLimits';
 import { useFocusStore } from '@/features/focus/focusStore';
 import { remainingFocusSeconds } from '@/features/focus/focusTimer';
 import { startOfLocalDay } from '@/features/insights/insightsData';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { useDataStore } from '@/stores/dataStore';
 import { useNow } from '@/hooks/useNow';
 import { spacing, useTheme } from '@/theme';
 import { formatClock, formatDuration, formatDurationLong } from '@/utils/duration';
@@ -30,8 +30,11 @@ export default function HomeScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const views = useLimitViews();
-  const focusHistory = useSampleStore((s) => s.focusHistory);
-  const loadDemoApps = useSampleStore((s) => s.loadDemoApps);
+  const focusHistory = useDataStore((s) => s.focusHistory);
+  const loadDemoApps = useDataStore((s) => s.loadDemoApps);
+  const mode = useUsageMode();
+  // Without monitoring (and outside sample mode) "on track" can't be known.
+  const measuring = mode === 'sample' || MONITORING_AVAILABLE;
   const timer = useFocusStore((s) => s.timer);
   const now = useNow(timer.status === 'running' ? 1000 : 60_000);
 
@@ -65,15 +68,19 @@ export default function HomeScreen() {
           icon={Hourglass}
           tone="warning"
           title="Monitoring isn't connected yet"
-          message="AUGE can't read real app usage in this version. Numbers below are sample data so you can explore the app."
+          message={
+            mode === 'sample'
+              ? "AUGE can't read real app usage in this version. Numbers below are sample data so you can explore — turn them off in Settings."
+              : "AUGE can't read app usage in this version, so used time shows 0. Your limits and focus sessions are saved on this phone."
+          }
         />
       ) : null}
 
       {hasApps ? (
         <>
-          <GlassCard tone="accent" size="lg" style={styles.gapTop} accessibilityLabel={`Available today: ${formatDurationLong(totalRemaining)} of ${formatDurationLong(totalBudget)}. Sample data.`}>
+          <GlassCard tone="accent" size="lg" style={styles.gapTop} accessibilityLabel={`Available today: ${formatDurationLong(totalRemaining)} of ${formatDurationLong(totalBudget)}.${mode === 'sample' ? ' Sample data.' : ''}`}>
             <AugeText variant="caption" color="onPrimary">
-              Available today · sample
+              {mode === 'sample' ? 'Available today · sample' : 'Available today'}
             </AugeText>
             <AugeText variant="display" color="onPrimary" testID="home-remaining">
               {formatDuration(totalRemaining)}
@@ -87,12 +94,12 @@ export default function HomeScreen() {
           </GlassCard>
 
           <View style={styles.grid}>
-            <StatCard icon={Clock} label="Monitored today" value={formatDuration(views.reduce((a, v) => a + v.usedSeconds, 0))} caption="sample" />
+            <StatCard icon={Clock} label="Monitored today" value={formatDuration(views.reduce((a, v) => a + v.usedSeconds, 0))} caption={mode === 'sample' ? 'sample' : measuring ? undefined : 'not recorded yet'} />
             <StatCard icon={ShieldCheck} label="Active limits" value={String(active.length)} caption={reached ? `${reached} reached` : 'none reached'} />
           </View>
           <View style={styles.grid}>
             <StatCard icon={Target} label="Focus sessions today" value={String(focusToday)} />
-            <StatCard icon={CheckCircle2} label="Apps on track" value={`${onTrack}/${active.length}`} />
+            <StatCard icon={CheckCircle2} label="Apps on track" value={measuring ? `${onTrack}/${active.length}` : '—'} caption={measuring ? undefined : 'needs usage access'} />
           </View>
         </>
       ) : null}
@@ -112,7 +119,7 @@ export default function HomeScreen() {
       <SectionHeader title="Your apps" subtitle={hasApps ? 'Tap an app for details' : undefined} actionLabel={hasApps ? 'Manage' : undefined} onAction={() => router.navigate('/limits')} />
       {hasApps ? (
         <View style={styles.stack}>
-          <SampleDataNotice />
+          {mode === 'sample' ? <SampleDataNotice /> : null}
           {views.map((v) => (
             <AppLimitCard key={v.id} view={v} />
           ))}
@@ -127,7 +134,7 @@ export default function HomeScreen() {
       <SectionHeader title="Focus" />
       <PrimaryButton testID="home-start-focus" label={timer.status === 'idle' ? 'Start Focus Session' : 'Open Focus Session'} icon={Target} size="lg" fullWidth onPress={() => router.navigate('/focus')} />
 
-      {hasApps ? (
+      {hasApps && measuring ? (
         <>
           <SectionHeader title="Today so far" />
           <GlassCard contentStyle={styles.stack}>
@@ -136,7 +143,7 @@ export default function HomeScreen() {
             </AugeText>
             <UsageProgress value={onTrack} total={Math.max(1, active.length)} tone="success" accessibilityLabel="Apps on track" />
             <AugeText variant="caption" color="textSecondary">
-              Based on sample data until monitoring is connected.
+              {mode === 'sample' ? 'Based on sample data until monitoring is connected.' : 'Based on usage recorded on this phone.'}
             </AugeText>
           </GlassCard>
         </>

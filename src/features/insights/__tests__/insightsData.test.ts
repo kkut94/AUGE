@@ -1,9 +1,12 @@
-import { buildInsights } from '../insightsData';
+import { buildInsights, type InsightsInputApp } from '../insightsData';
 
 const NOW = new Date(2026, 11, 23, 15, 30).getTime(); // 3:30 pm local
-const apps = [
-  { id: 'a', appName: 'Alpha', packageName: 'com.example.alpha', dailyBudgetSeconds: 3600, usedSeconds: 1800 },
-  { id: 'b', appName: 'Beta', packageName: 'com.example.beta', dailyBudgetSeconds: 1800, usedSeconds: 2000 },
+const hours = (map: Record<number, number>) => Array.from({ length: 24 }, (_, h) => map[h] ?? 0);
+const series = (today: number, yesterday: number, older = 600): number[] => [...Array.from({ length: 28 }, () => older), yesterday, today];
+
+const apps: InsightsInputApp[] = [
+  { id: 'a', appName: 'Alpha', dailyBudgetSeconds: 3600, daily: series(1800, 1200), hourlyToday: hours({ 9: 600, 14: 1200 }), hourlyYesterday: hours({ 20: 1200 }) },
+  { id: 'b', appName: 'Beta', dailyBudgetSeconds: 1800, daily: series(2000, 300), hourlyToday: hours({ 15: 2000 }), hourlyYesterday: hours({ 8: 300 }) },
 ];
 const focus = [
   { id: 'f1', startedAt: NOW - 3_600_000, endedAt: NOW - 2_100_000, plannedDurationSeconds: 1500, completedDurationSeconds: 1500, status: 'completed' as const },
@@ -11,15 +14,21 @@ const focus = [
 ];
 
 describe('buildInsights', () => {
-  it('today: totals equal the sum of app usage and the hourly chart adds up', () => {
+  it('today: totals equal the sum of app usage and the hourly chart matches exactly', () => {
     const r = buildInsights(apps, focus, 'today', NOW);
     expect(r.totalSeconds).toBe(3800);
     expect(r.chartKind).toBe('hourly');
     expect(r.chart).toHaveLength(24);
-    const chartSum = r.chart.reduce((a, b) => a + b.value, 0);
-    expect(Math.abs(chartSum - 3800)).toBeLessThanOrEqual(24); // rounding per bar
-    // No usage is shown for hours that haven't happened yet.
-    expect(r.chart.slice(16).every((b) => b.value === 0)).toBe(true);
+    expect(r.chart.reduce((a, b) => a + b.value, 0)).toBe(3800);
+    expect(r.chart[14]!.value).toBe(1200);
+    expect(r.topApp).toEqual({ name: 'Beta', seconds: 2000 });
+  });
+
+  it('yesterday uses yesterday’s numbers only', () => {
+    const r = buildInsights(apps, focus, 'yesterday', NOW);
+    expect(r.totalSeconds).toBe(1500);
+    expect(r.chart[20]!.value).toBe(1200);
+    expect(r.focusSessionsCompleted).toBe(0);
   });
 
   it('only counts completed focus sessions', () => {
@@ -30,14 +39,16 @@ describe('buildInsights', () => {
     const r = buildInsights(apps, focus, 'week', NOW);
     expect(r.chart).toHaveLength(7);
     expect(r.chart[6]!.label).toBe('Today');
+    expect(r.chart[6]!.value).toBe(3800);
+    expect(r.totalSeconds).toBe(3800 + 1500 + 5 * 1200);
     expect(r.dailyAverageSeconds).toBe(Math.round(r.totalSeconds / 7));
   });
 
-  it('breakdown is sorted most-used first and adherence is a fraction', () => {
+  it('adherence = share of app-days within budget', () => {
+    // Beta is over budget today only (2000 > 1800): 59 of 60 app-days within.
     const r = buildInsights(apps, [], 'month', NOW);
+    expect(r.adherence).toBeCloseTo(59 / 60);
     expect(r.breakdown[0]!.value).toBeGreaterThanOrEqual(r.breakdown[1]!.value);
-    expect(r.adherence).toBeGreaterThanOrEqual(0);
-    expect(r.adherence).toBeLessThanOrEqual(1);
   });
 
   it('handles no apps without inventing numbers', () => {

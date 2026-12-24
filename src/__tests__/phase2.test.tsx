@@ -5,7 +5,8 @@ import path from 'path';
 
 import { useFocusStore } from '@/features/focus/focusStore';
 import { idleTimer } from '@/features/focus/focusTimer';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { resetDatabaseForTesting } from '@/services/database/client';
+import { useDataStore } from '@/stores/dataStore';
 import { defaultPreferences, usePreferencesStore } from '@/stores/preferencesStore';
 
 const APP_DIR = path.resolve(__dirname, '../app');
@@ -24,7 +25,9 @@ const type = async (el: Parameters<typeof fireEvent.changeText>[0], text: string
 beforeEach(async () => {
   await AsyncStorage.clear();
   usePreferencesStore.setState({ ...defaultPreferences, hasCompletedOnboarding: true });
-  useSampleStore.getState().resetAll();
+  // Fresh, migrated in-memory SQLite database for every test.
+  await resetDatabaseForTesting();
+  await useDataStore.getState().init();
   useFocusStore.setState({ timer: idleTimer });
 });
 
@@ -55,7 +58,7 @@ describe('onboarding (spec §16)', () => {
     expect(screen).toHavePathname('/home');
     // Exactly one Home screen in the stack (no duplicate pushed underneath).
     expect(screen.getAllByTestId('app-card-com.instagram.android', { includeHiddenElements: true })).toHaveLength(1);
-    const app = useSampleStore.getState().apps[0]!;
+    const app = useDataStore.getState().apps[0]!;
     expect(app.dailyBudgetSeconds).toBe(3600);
   });
 });
@@ -87,7 +90,7 @@ describe('limit management (spec §7)', () => {
     await press(screen.getByTestId('warning-900'));
     await press(screen.getByTestId('limit-save'));
     expect(screen.getByText('The warning must come before the allowance runs out')).toBeTruthy();
-    expect(useSampleStore.getState().apps).toHaveLength(0);
+    expect(useDataStore.getState().apps).toHaveLength(0);
 
     // Fix it with a custom allowance of 1h 30m.
     await press(screen.getByTestId('allowance-custom'));
@@ -95,75 +98,75 @@ describe('limit management (spec §7)', () => {
     await type(screen.getByTestId('allowance-minutes'), '30');
     await press(screen.getByTestId('limit-save'));
 
-    expect(useSampleStore.getState().apps[0]!.dailyBudgetSeconds).toBe(5400);
+    expect(useDataStore.getState().apps[0]!.dailyBudgetSeconds).toBe(5400);
     expect(await screen.findByTestId('details-remaining')).toBeTruthy();
     expect(screen.getByText('YouTube')).toBeTruthy();
   });
 
   it('prevents duplicate apps — already-monitored apps open their details', async () => {
-    useSampleStore.getState().loadDemoApps();
+    await useDataStore.getState().loadDemoApps();
     await renderRouter(APP_DIR, { initialUrl: '/modals/add-app' });
     const row = await screen.findByTestId('add-app-com.instagram.android');
     expect(within(row).getByText('Monitored')).toBeTruthy();
     await press(row);
     expect(await screen.findByTestId('details-remaining')).toBeTruthy();
-    expect(useSampleStore.getState().apps.filter((a) => a.packageName === 'com.instagram.android')).toHaveLength(1);
+    expect(useDataStore.getState().apps.filter((a) => a.packageName === 'com.instagram.android')).toHaveLength(1);
   });
 
   it('pauses, resumes and removes a limit from the details screen', async () => {
-    useSampleStore.getState().loadDemoApps();
-    const id = useSampleStore.getState().apps[0]!.id;
+    await useDataStore.getState().loadDemoApps();
+    const id = useDataStore.getState().apps[0]!.id;
     await renderRouter(APP_DIR, { initialUrl: `/app-details/${id}` });
     await press(await screen.findByTestId('details-pause'));
-    expect(useSampleStore.getState().apps[0]!.isPaused).toBe(true);
+    expect(useDataStore.getState().apps[0]!.isPaused).toBe(true);
     expect(screen.getAllByText('Paused').length).toBeGreaterThan(0);
     await press(screen.getByTestId('details-pause'));
-    expect(useSampleStore.getState().apps[0]!.isPaused).toBe(false);
+    expect(useDataStore.getState().apps[0]!.isPaused).toBe(false);
 
     await press(screen.getByTestId('details-delete'));
     expect(screen.getByText('Tap again to remove')).toBeTruthy();
     await press(screen.getByTestId('details-delete'));
-    expect(useSampleStore.getState().apps.find((a) => a.id === id)).toBeUndefined();
+    expect(useDataStore.getState().apps.find((a) => a.id === id)).toBeUndefined();
   });
 });
 
 describe('limit reached + emergency access (spec §10–11)', () => {
   it('flexible mode grants straight away and marks the app temporarily allowed', async () => {
     usePreferencesStore.setState({ commitmentMode: 'flexible' });
-    useSampleStore.getState().loadDemoApps();
-    const id = useSampleStore.getState().apps[0]!.id;
+    await useDataStore.getState().loadDemoApps();
+    const id = useDataStore.getState().apps[0]!.id;
     await renderRouter(APP_DIR, { initialUrl: `/limit-reached/${id}` });
-    expect(await screen.findByText("Time's up for now.")).toBeTruthy();
+    expect(await screen.findByText("Time’s up for now.")).toBeTruthy();
     expect(screen.getByText('Preview')).toBeTruthy(); // honest: not a real block yet
     await press(screen.getByTestId('limit-reached-emergency'));
     await press(await screen.findByTestId('extension-600'));
     await press(screen.getByTestId('emergency-primary'));
-    const grants = useSampleStore.getState().emergencyGrants;
+    const grants = useDataStore.getState().emergencyGrants;
     expect(grants).toHaveLength(1);
     expect(grants[0]!.extensionSeconds).toBe(600);
     expect(await screen.findAllByText('Temporarily allowed')).toBeTruthy();
     // Original budget untouched.
-    expect(useSampleStore.getState().apps[0]!.dailyBudgetSeconds).toBe(45 * 60);
+    expect(useDataStore.getState().apps[0]!.dailyBudgetSeconds).toBe(45 * 60);
   });
 
   it('balanced mode requires a confirmation step', async () => {
     usePreferencesStore.setState({ commitmentMode: 'balanced' });
-    useSampleStore.getState().loadDemoApps();
-    const id = useSampleStore.getState().apps[0]!.id;
+    await useDataStore.getState().loadDemoApps();
+    const id = useDataStore.getState().apps[0]!.id;
     await renderRouter(APP_DIR, { initialUrl: `/modals/emergency-access?appId=${id}` });
     await press(await screen.findByTestId('emergency-primary'));
-    expect(useSampleStore.getState().emergencyGrants).toHaveLength(0);
+    expect(useDataStore.getState().emergencyGrants).toHaveLength(0);
     expect(screen.getByText(/Unlock Instagram/)).toBeTruthy();
     await press(screen.getByTestId('emergency-primary'));
-    expect(useSampleStore.getState().emergencyGrants).toHaveLength(1);
+    expect(useDataStore.getState().emergencyGrants).toHaveLength(1);
   });
 
   it('hides emergency access when the user turned it off', async () => {
     usePreferencesStore.setState({ emergencyAccessEnabled: false });
-    useSampleStore.getState().loadDemoApps();
-    const id = useSampleStore.getState().apps[0]!.id;
+    await useDataStore.getState().loadDemoApps();
+    const id = useDataStore.getState().apps[0]!.id;
     await renderRouter(APP_DIR, { initialUrl: `/limit-reached/${id}` });
-    await screen.findByText("Time's up for now.");
+    await screen.findByText("Time’s up for now.");
     expect(screen.queryByTestId('limit-reached-emergency')).toBeNull();
   });
 });
@@ -179,7 +182,7 @@ describe('focus sessions (spec §12)', () => {
     await press(screen.getByTestId('focus-resume'));
     await press(screen.getByTestId('focus-end'));
     expect(useFocusStore.getState().timer.status).toBe('idle');
-    const [record] = useSampleStore.getState().focusHistory;
+    const [record] = useDataStore.getState().focusHistory;
     expect(record).toMatchObject({ status: 'ended_early', plannedDurationSeconds: 900 });
     expect(await screen.findByText('Ended early')).toBeTruthy();
   });
@@ -187,7 +190,7 @@ describe('focus sessions (spec §12)', () => {
 
 describe('insights (spec §14)', () => {
   it('switches ranges and shows a chart from the data', async () => {
-    useSampleStore.getState().loadDemoApps();
+    await useDataStore.getState().loadDemoApps();
     await renderRouter(APP_DIR, { initialUrl: '/insights' });
     expect(await screen.findByText('Usage by hour')).toBeTruthy();
     await press(screen.getByRole('radio', { name: '7 days' }));

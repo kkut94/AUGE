@@ -17,7 +17,7 @@ import {
 import { useFocusStore } from '@/features/focus/focusStore';
 import { elapsedSeconds, isTimerComplete, remainingFocusSeconds } from '@/features/focus/focusTimer';
 import { startOfLocalDay } from '@/features/insights/insightsData';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { useDataStore } from '@/stores/dataStore';
 import { useNow } from '@/hooks/useNow';
 import { spacing, useTheme } from '@/theme';
 import { formatClock, formatDuration } from '@/utils/duration';
@@ -28,13 +28,13 @@ export default function FocusScreen() {
   const { colors } = useTheme();
   const timer = useFocusStore((s) => s.timer);
   const { start, pause, resume, finish } = useFocusStore();
-  const history = useSampleStore((s) => s.focusHistory);
+  const history = useDataStore((s) => s.focusHistory);
   const [planned, setPlanned] = useState(25 * 60);
   const now = useNow(timer.status === 'running' ? 250 : 30_000);
 
   // Complete automatically when the countdown reaches zero.
   useEffect(() => {
-    if (timer.status === 'running' && isTimerComplete(timer, now)) finish('completed');
+    if (timer.status === 'running' && isTimerComplete(timer, now)) void finish('completed');
   }, [timer, now, finish]);
 
   const todayStart = startOfLocalDay(now);
@@ -67,7 +67,7 @@ export default function FocusScreen() {
             ) : (
               <PrimaryButton testID="focus-resume" label="Resume" icon={Play} onPress={resume} style={styles.flex} />
             )}
-            <PrimaryButton testID="focus-end" label="End" icon={Square} variant="danger" onPress={() => finish('ended_early')} style={styles.flex} />
+            <PrimaryButton testID="focus-end" label="End" icon={Square} variant="danger" onPress={() => void finish('ended_early')} style={styles.flex} />
           </View>
         )}
       </GlassCard>

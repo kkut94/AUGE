@@ -7,13 +7,23 @@
 4. **Persistence** — SQLite for structured data (Phase 3); AsyncStorage for small preferences.
 5. **Native Android** — local Expo module in Kotlin (Phase 5), typed interface in `src/native`.
 
-## Data flow (Phase 2)
+## Data flow (Phase 3)
 ```
-sampleStore (temporary) ─┐
-                         ├─> useLimits.ts ──> budgetEngine.deriveLimitStatus ──> screens
-preferencesStore ────────┘        ▲
-                     Phase 3: SQLite repositories plug in here
+ SQLite (expo-sqlite, auge.db)                    AsyncStorage
+   migrations.ts → repositories/*                  preferencesStore (settings only)
+            │                                           │
+     stores/dataStore.ts  (write to SQLite, then re-read) │
+            │                                           │
+            └──────────────> features/app-limits/useLimits.ts <──┘
+                               │  usage mode: recorded (default) | sample (opt-in)
+                               ├─> budgetEngine.deriveLimitStatus ─> screens
+                               └─> useUsageSeries ─> insightsData.buildInsights ─> charts
 ```
+- SQLite is the source of truth; the Zustand data store is a read cache that is
+  reloaded after every write, at local midnight and when the app returns to the foreground.
+- Repositories take a small `SqlDatabase` interface (`services/database/types.ts`).
+  The app passes expo-sqlite; tests pass Node's built-in SQLite, so the same SQL is tested.
+- Phase 5's native monitor only needs to call `recordUsage()`; screens won't change.
 Pure logic lives outside React and is unit-tested: `services/budgets/budgetEngine.ts`,
 `features/focus/focusTimer.ts`, `features/insights/insightsData.ts`, `features/app-limits/limitSchema.ts`.
 

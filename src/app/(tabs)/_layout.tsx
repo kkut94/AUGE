@@ -6,11 +6,12 @@ import type { ColorValue } from 'react-native';
 import { BottomNavigation } from '@/components';
 import { useTheme } from '@/theme';
 
-const icon =
-  (Icon: LucideIcon) =>
-  ({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) => (
-    <Icon color={color as string} size={size} strokeWidth={focused ? 2.4 : 2} />
-  );
+const icon = (Icon: LucideIcon) => {
+  function TabIcon({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) {
+    return <Icon color={color as string} size={size} strokeWidth={focused ? 2.4 : 2} />;
+  }
+  return TabIcon;
+};
 
 export default function TabsLayout() {
   const { colors } = useTheme();

@@ -17,7 +17,7 @@ import {
 } from '@/components';
 import { useLimitView } from '@/features/app-limits/useLimits';
 import { startOfLocalDay } from '@/features/insights/insightsData';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { useDataStore } from '@/stores/dataStore';
 import { useNow } from '@/hooks/useNow';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { spacing, useTheme } from '@/theme';
@@ -42,8 +42,8 @@ export default function EmergencyAccessModal() {
   const enabled = usePreferencesStore((s) => s.emergencyAccessEnabled);
   const defaultMinutes = usePreferencesStore((s) => s.defaultExtensionMinutes);
   const waitSeconds = usePreferencesStore((s) => s.strictWaitSeconds);
-  const grant = useSampleStore((s) => s.grantEmergency);
-  const grants = useSampleStore((s) => s.emergencyGrants);
+  const grant = useDataStore((s) => s.grantEmergency);
+  const grants = useDataStore((s) => s.emergencyGrants);
 
   const [extension, setExtension] = useState(defaultMinutes * 60);
   const [reason, setReason] = useState('');
@@ -71,8 +71,8 @@ export default function EmergencyAccessModal() {
   const todayCount = grants.filter((g) => g.appId === view.id && g.grantedAt >= startOfLocalDay(now)).length;
   const waitLeft = waitStartedAt ? Math.max(0, waitSeconds - Math.floor((now - waitStartedAt) / 1000)) : waitSeconds;
 
-  const doGrant = () => {
-    grant(view.id, extension, reason, Date.now());
+  const doGrant = async () => {
+    await grant(view.id, extension, reason);
     router.dismissTo(`/app-details/${view.id}`);
   };
 

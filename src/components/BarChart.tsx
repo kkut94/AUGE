@@ -69,9 +69,15 @@ export function BarChart({ data, height = 150, referenceValue, referenceLabel, a
       </View>
       <View style={[styles.axis, { gap, borderTopColor: colors.divider }]}>
         {data.map((d) => (
-          <AugeText key={d.key} variant="label" color="textMuted" style={styles.axisLabel} numberOfLines={1} maxFontSizeMultiplier={1.1}>
-            {d.axisLabel ?? ''}
-          </AugeText>
+          // Labels may be wider than their bar (24 hourly bars), so each is centred
+          // under its bar and allowed to overflow into the empty neighbours.
+          <View key={d.key} style={styles.axisCell}>
+            {d.axisLabel ? (
+              <AugeText variant="label" color="textMuted" style={styles.axisLabel} maxFontSizeMultiplier={1.1}>
+                {d.axisLabel}
+              </AugeText>
+            ) : null}
+          </View>
         ))}
       </View>
     </View>
@@ -126,7 +132,9 @@ const styles = StyleSheet.create({
   reference: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1, borderStyle: 'dashed', zIndex: 1 },
   refLabel: { position: 'absolute', right: 0, top: -9, paddingHorizontal: 4, borderRadius: radii.xs },
   axis: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.xs },
-  axisLabel: { flex: 1, textAlign: 'center', fontSize: 10 },
+  axisCell: { flex: 1, height: 14, overflow: 'visible' },
+  // Absolutely centred on the bar so a label can be wider than its column.
+  axisLabel: { position: 'absolute', width: 36, left: '50%', marginLeft: -18, textAlign: 'center', fontSize: 10 },
   hList: { gap: spacing.lg },
   hRow: { gap: spacing.xs },
   hHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

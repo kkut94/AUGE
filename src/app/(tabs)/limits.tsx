@@ -2,16 +2,17 @@ import { useRouter } from 'expo-router';
 import { Plus, ShieldAlert, SlidersHorizontal } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
-import { EmptyState, IconButton, InfoBanner, PrimaryButton, SampleDataNotice, Screen, SectionHeader } from '@/components';
+import { EmptyState, IconButton, InfoBanner, PrimaryButton, Screen, SectionHeader } from '@/components';
 import { AppLimitCard } from '@/features/app-limits/AppLimitCard';
 import { ENFORCEMENT_AVAILABLE, useLimitViews } from '@/features/app-limits/useLimits';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { UsageSourceNotice } from '@/features/app-limits/UsageSourceNotice';
+import { useDataStore } from '@/stores/dataStore';
 import { spacing } from '@/theme';
 
 export default function LimitsScreen() {
   const router = useRouter();
   const views = useLimitViews();
-  const loadDemoApps = useSampleStore((s) => s.loadDemoApps);
+  const loadDemoApps = useDataStore((s) => s.loadDemoApps);
   const active = views.filter((v) => !v.isPaused);
   const paused = views.filter((v) => v.isPaused);
 
@@ -43,7 +44,7 @@ export default function LimitsScreen() {
         <>
           <SectionHeader title="Active" subtitle={`${active.length} ${active.length === 1 ? 'app' : 'apps'}`} />
           <View style={styles.stack}>
-            <SampleDataNotice />
+            <UsageSourceNotice />
             {active.map((v) => (
               <AppLimitCard key={v.id} view={v} />
             ))}

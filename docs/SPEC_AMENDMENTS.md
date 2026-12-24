@@ -46,3 +46,11 @@ Added `/design-system` route, shown in Settings only in development builds.
 - **"Time saved" stat omitted** from Home: no defensible calculation exists yet (§6.2). Replaced by *Apps on track*.
 - **Insights custom date range** deferred to Phase 7.
 - **New tokens:** `onPrimaryTrack`.
+
+## A-006 · Phase 3 decisions
+- **Usage defaults to recorded (honest zero).** Until Phase 5 nothing records usage, so screens show 0, status *No usage access*, and Home/Insights hide "on track"/adherence claims. Sample usage is an opt-in, always-labelled preference (`showSampleUsage`). Sample numbers are generated on the fly and **never written to the database**.
+- **Usage is stored per local date** and sessions crossing midnight are split, so budgets reset at local midnight (§7.3) and DST days are handled by calendar arithmetic.
+- **Removing an app keeps its usage history**: the app row is disabled (`usage_records` FK is `ON DELETE RESTRICT`); its limit, extensions and schedule links are deleted. Re-adding restores the history. "Delete all AUGE data" removes everything.
+- **Schema additions to §17.2:** `monitored_apps.category`; `local_date` on `focus_sessions` and `emergency_access` (fast per-day queries); `UNIQUE(app, started_at, source)` on `usage_records` so the native collector can retry safely.
+- **Phase 2 → 3 upgrade:** the AsyncStorage sample store is imported once and deleted.
+- **Web:** expo-sqlite needs `metro.config.js` (wasm + cross-origin isolation headers) and uses non-exclusive transactions on web only. Android is unaffected.

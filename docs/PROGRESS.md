@@ -8,8 +8,8 @@ Spec changes are recorded in [SPEC_AMENDMENTS.md](SPEC_AMENDMENTS.md).
 | 0 | Project foundation | ✅ Done |
 | 1 | Design system | ✅ Done |
 | 2 | UI implementation | ✅ Done |
-| 3 | Local data & business logic | ⏳ Next |
-| 4 | Focus & notifications | — |
+| 3 | Local data & business logic | ✅ Done (awaiting your on-phone check) |
+| 4 | Focus & notifications | ⏳ Next |
 | 5 | Android monitoring feasibility | — |
 | 6 | Enforcement | — |
 | 7 | Schedules & analytics | — |
@@ -72,9 +72,31 @@ Verified
 - Android Hermes bundle builds (7.5 MB). All 13 screens screenshotted in light + dark, zero console errors.
 - ✅ Runs on the physical Android phone via Expo Go (fresh clone at `C:\dev\auge`).
 
+## Phase 3 — Local data & business logic
+
+Delivered
+- **SQLite database** (`expo-sqlite`, works in Expo Go) with every spec §17.2 table: apps, limits, usage records, focus sessions, schedules, schedule apps, emergency access, daily summaries. Foreign keys, CHECK/UNIQUE constraints and indexes.
+- **Migrations** (`src/services/database/migrations.ts`): versioned, append-only, each in a transaction; a failed migration rolls back; a database from a newer app version is refused instead of damaged.
+- **Repositories** (`src/services/database/repositories/`): apps & limits (atomic add, no duplicates, edit, pause, remove), usage (midnight splitting, de-duplicated retries, daily and hourly totals), focus sessions, emergency grants, delete-all.
+- **Honest usage by default**: used time comes from `usage_records`, which nothing fills until Phase 5 — so it shows 0 with a clear "No usage recorded yet" note, status *No usage access*, and Home/Insights refuse to claim "on track" or "100% within budget". Sample numbers are now an explicit, labelled **Settings → Show sample usage** switch (also offered from Insights).
+- **Budget reset at local midnight**: usage is stored per local date; a session crossing midnight is split between the two days; the app reloads its data when the date changes or it returns to the foreground.
+- **History is kept**: removing an app keeps its usage history (disabled, not deleted); re-adding it restores the history.
+- **Upgrade path**: Phase 2 data on your phone is imported into SQLite once, then the old copy is removed. Sample view stays on so nothing looks different until you choose.
+- **Delete all AUGE data** (Settings, tap twice) — real deletion of every table.
+- Startup waits for the database; if it can't open, a calm error screen with "Try again" (data untouched).
+- Lint (`expo lint`) set up and added to `npm run verify`; 11 issues fixed.
+- Fix: hourly chart axis labels were cut off ("1..") — now read 12a · 6a · 12p · 6p.
+
+Verified
+- 139 automated tests pass (cold + warm). Repository and migration tests run real SQL on a real SQLite engine (Node's built-in SQLite). Integration tests use the same database through the real router: persistence across relaunch, honest zero usage, recorded usage driving the budget with midnight split, Phase 2 import, delete-all.
+- Typecheck + lint clean. Android Hermes bundle builds (7.7 MB).
+- Web: database runs in the browser (cross-origin isolated); a full page reload keeps all data; light + dark screenshots, no console errors.
+
 ## Known limitations
 - Android live blur is not used (needs every screen wrapped in a blur target); glass is simulated with translucency — spec §4.4 fallback.
-- Data is SAMPLE data in a temporary store (`src/features/sample`); Phase 3 moves to SQLite.
+- No usage is recorded until the Android monitoring module (Phase 5); sample usage is opt-in and labelled.
+- Schedules tables exist but the Schedules UI is Phase 7.
+- Export data is not built yet (row says so).
 - A running focus session is in memory only; persistence across restarts is Phase 4 (timer is already timestamp-based).
 - Insights custom date range deferred to Phase 7 (charts).
 - No real usage monitoring or blocking (Phases 5–6); the UI says so everywhere it matters.

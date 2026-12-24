@@ -13,15 +13,16 @@ import {
   ListRow,
   PrimaryButton,
   ProgressRing,
-  SampleDataNotice,
   Screen,
   ScreenHeader,
   SectionHeader,
   StatusPill,
 } from '@/components';
-import { ENFORCEMENT_AVAILABLE, useLimitView } from '@/features/app-limits/useLimits';
+import { UsageSourceNotice } from '@/features/app-limits/UsageSourceNotice';
+import { ENFORCEMENT_AVAILABLE, MONITORING_AVAILABLE, useLimitView, useUsageMode, useUsageSeries } from '@/features/app-limits/useLimits';
 import { buildInsights } from '@/features/insights/insightsData';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { useNow } from '@/hooks/useNow';
+import { useDataStore } from '@/stores/dataStore';
 import { statusPresentation } from '@/services/budgets/budgetEngine';
 import { spacing } from '@/theme';
 import { formatDuration, progressFraction } from '@/utils/duration';
@@ -30,13 +31,13 @@ export default function AppDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const view = useLimitView(id);
-  const updateLimit = useSampleStore((s) => s.updateLimit);
-  const removeApp = useSampleStore((s) => s.removeApp);
+  const series = useUsageSeries().find((s) => s.id === id);
+  const updateLimit = useDataStore((s) => s.updateLimit);
+  const removeApp = useDataStore((s) => s.removeApp);
 
-  const week = useMemo(
-    () => (view ? buildInsights([{ id: view.id, appName: view.appName, packageName: view.packageName, dailyBudgetSeconds: view.dailyBudgetSeconds, usedSeconds: view.usedSeconds }], [], 'week', Date.now()) : null),
-    [view],
-  );
+  const now = useNow(60_000);
+  const mode = useUsageMode();
+  const week = useMemo(() => (series ? buildInsights([series], [], 'week', now) : null), [series, now]);
 
   if (!view || !week) {
     return (
@@ -72,13 +73,18 @@ export default function AppDetailsScreen() {
         </View>
       </GlassCard>
       <View style={styles.gapTop}>
-        <SampleDataNotice />
+        <UsageSourceNotice />
       </View>
 
-      <SectionHeader title="Last 7 days" />
-      <GlassCard>
-        <BarChart data={week.chart} referenceValue={view.dailyBudgetSeconds} referenceLabel="budget" accessibilityLabel={`Daily usage of ${view.appName} for the last 7 days`} />
-      </GlassCard>
+      {/* An empty chart would look broken; the notice above explains why there's no history yet. */}
+      {mode === 'sample' || MONITORING_AVAILABLE || week.totalSeconds > 0 ? (
+        <>
+          <SectionHeader title="Last 7 days" />
+          <GlassCard>
+            <BarChart data={week.chart} referenceValue={view.dailyBudgetSeconds} referenceLabel="budget" accessibilityLabel={`Daily usage of ${view.appName} for the last 7 days`} />
+          </GlassCard>
+        </>
+      ) : null}
 
       <SectionHeader title="Settings" />
       <GlassCard padded={false}>
@@ -104,7 +110,7 @@ export default function AppDetailsScreen() {
           icon={view.isPaused ? Play : Pause}
           variant="secondary"
           fullWidth
-          onPress={() => updateLimit(view.id, { isPaused: !view.isPaused })}
+          onPress={() => void updateLimit(view.id, { isPaused: !view.isPaused })}
         />
         <PrimaryButton label="Preview limit-reached screen" variant="ghost" fullWidth onPress={() => router.push(`/limit-reached/${view.id}`)} />
         <ConfirmButton
@@ -112,8 +118,8 @@ export default function AppDetailsScreen() {
           label="Remove app"
           confirmLabel="Tap again to remove"
           fullWidth
-          onConfirm={() => {
-            removeApp(view.id);
+          onConfirm={async () => {
+            await removeApp(view.id);
             router.back();
           }}
         />

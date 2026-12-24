@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import {
+  FlaskConical,
   Bell,
   BellRing,
   CalendarClock,
@@ -20,12 +21,12 @@ import {
   Vibrate,
   Zap,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AugeText, Chip, ChipRow, GlassCard, ListRow, Screen, SectionHeader, SegmentedControl, StatusPill, type Segment } from '@/components';
 import { ENFORCEMENT_AVAILABLE, MONITORING_AVAILABLE } from '@/features/app-limits/useLimits';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { useDataStore } from '@/stores/dataStore';
 import { usePreferencesStore } from '@/stores/preferencesStore';
 import { spacing } from '@/theme';
 import type { ThemePreference } from '@/theme/types';
@@ -50,8 +51,15 @@ const commitmentHelp: Record<CommitmentMode, string> = {
 export default function SettingsScreen() {
   const router = useRouter();
   const p = usePreferencesStore();
-  const resetSample = useSampleStore((s) => s.resetAll);
+  const deleteAllData = useDataStore((s) => s.deleteAllData);
   const [resetArmed, setResetArmed] = useState(false);
+  const [deleteState, setDeleteState] = useState<'idle' | 'deleting' | 'done' | 'failed'>('idle');
+  // A second tap must follow soon after the first, or the action disarms.
+  useEffect(() => {
+    if (!resetArmed) return;
+    const t = setTimeout(() => setResetArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [resetArmed]);
   const version = Constants.expoConfig?.version ?? '—';
 
   return (
@@ -61,7 +69,7 @@ export default function SettingsScreen() {
         <View style={styles.block}>
           <AugeText variant="bodyStrong">Theme</AugeText>
           <AugeText variant="caption" color="textSecondary">
-            System follows your phone's light or dark setting.
+            System follows your phone’s light or dark setting.
           </AugeText>
           <SegmentedControl accessibilityLabel="Theme" segments={themeSegments} value={p.themePreference} onChange={p.setThemePreference} />
         </View>
@@ -121,18 +129,43 @@ export default function SettingsScreen() {
       <SectionHeader title="Data & privacy" />
       <GlassCard padded={false}>
         <ListRow icon={Database} title="Stored on this phone" subtitle="AUGE keeps your data on your device. Nothing is uploaded." divider />
-        <ListRow icon={Download} title="Export data" subtitle="Available once your data is saved to the database (next update)" divider />
+        <ListRow
+          icon={FlaskConical}
+          title="Show sample usage"
+          subtitle="Preview screens with clearly labelled made-up numbers until monitoring is connected"
+          switchValue={p.showSampleUsage}
+          onSwitchChange={p.setShowSampleUsage}
+          divider
+        />
+        <ListRow icon={Download} title="Export data" subtitle="Coming in a later update" divider />
         <ListRow icon={RotateCcw} title="Replay onboarding" subtitle="Walk through setup again" onPress={() => { p.resetOnboarding(); router.push('/onboarding'); }} divider />
         <ListRow
           icon={Trash2}
-          title={resetArmed ? 'Tap again to remove sample apps' : 'Remove sample apps & sessions'}
-          subtitle="Clears the demo data used in this version"
+          testID="settings-delete-all"
+          title={resetArmed ? 'Tap again to delete everything' : 'Delete all AUGE data'}
+          subtitle={
+            deleteState === 'done'
+              ? 'Done — all apps, limits, usage and sessions were deleted'
+              : deleteState === 'failed'
+                ? 'Couldn’t delete. Nothing was changed — try again'
+                : 'Removes apps, limits, usage history, extensions and focus sessions from this phone'
+          }
           destructive
-          onPress={() => {
-            if (resetArmed) {
-              resetSample();
-              setResetArmed(false);
-            } else setResetArmed(true);
+          onPress={async () => {
+            if (deleteState === 'deleting') return;
+            if (!resetArmed) {
+              setResetArmed(true);
+              return;
+            }
+            setResetArmed(false);
+            setDeleteState('deleting');
+            try {
+              await deleteAllData();
+              p.setShowSampleUsage(false);
+              setDeleteState('done');
+            } catch {
+              setDeleteState('failed');
+            }
           }}
         />
       </GlassCard>
@@ -140,7 +173,7 @@ export default function SettingsScreen() {
       <SectionHeader title="About" />
       <GlassCard padded={false}>
         <ListRow icon={Info} title="AUGE" subtitle="Keep an eye on your time." trailing={`v${version}`} divider />
-        <ListRow icon={FileText} title="Build" subtitle={__DEV__ ? 'Development' : 'Release'} trailing="Phase 2 preview" />
+        <ListRow icon={FileText} title="Build" subtitle={__DEV__ ? 'Development' : 'Release'} trailing="Phase 3 preview" />
       </GlassCard>
 
       {__DEV__ ? (

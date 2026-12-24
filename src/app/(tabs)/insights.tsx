@@ -9,15 +9,16 @@ import {
   GlassCard,
   HorizontalBars,
   ListRow,
-  SampleDataNotice,
   Screen,
   SectionHeader,
   SegmentedControl,
   StatCard,
 } from '@/components';
-import { useLimitViews } from '@/features/app-limits/useLimits';
+import { UsageSourceNotice } from '@/features/app-limits/UsageSourceNotice';
+import { MONITORING_AVAILABLE, useUsageMode, useUsageSeries } from '@/features/app-limits/useLimits';
 import { buildInsights, type InsightsRange } from '@/features/insights/insightsData';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { useDataStore } from '@/stores/dataStore';
+import { usePreferencesStore } from '@/stores/preferencesStore';
 import { useNow } from '@/hooks/useNow';
 import { spacing } from '@/theme';
 import { formatDuration } from '@/utils/duration';
@@ -33,10 +34,14 @@ export default function InsightsScreen() {
   const router = useRouter();
   const [range, setRange] = useState<InsightsRange>('today');
   const [showTable, setShowTable] = useState(false);
-  const views = useLimitViews();
-  const focus = useSampleStore((s) => s.focusHistory);
+  const views = useUsageSeries();
+  const focus = useDataStore((s) => s.focusHistory);
+  const mode = useUsageMode();
+  const setShowSampleUsage = usePreferencesStore((s) => s.setShowSampleUsage);
   const now = useNow(60_000);
   const data = useMemo(() => buildInsights(views, focus, range, now), [views, focus, range, now]);
+  // No real usage yet: charts of zeros (and "100% within budget") would mislead.
+  const noUsageYet = mode === 'recorded' && !MONITORING_AVAILABLE && views.every((v) => v.daily.every((d) => d === 0));
   const multiDay = data.days > 1;
 
   return (
@@ -47,10 +52,26 @@ export default function InsightsScreen() {
         <View style={styles.gapTop}>
           <EmptyState icon={BarChart3} title="Nothing to show yet" message="Insights appear once you have at least one monitored app." actionLabel="Add an app" onAction={() => router.push('/modals/add-app')} />
         </View>
+      ) : noUsageYet ? (
+        <View style={styles.gapTop}>
+          <UsageSourceNotice />
+          <View style={styles.grid}>
+            <StatCard icon={Target} label="Focus sessions completed" value={String(data.focusSessionsCompleted)} />
+          </View>
+          <View style={styles.gapTop}>
+            <EmptyState
+              icon={BarChart3}
+              title="Charts appear once usage is recorded"
+              message="Want to see how Insights will look? You can preview it with clearly labelled sample numbers."
+              actionLabel="Preview with sample usage"
+              onAction={() => setShowSampleUsage(true)}
+            />
+          </View>
+        </View>
       ) : (
         <>
           <View style={styles.gapTop}>
-            <SampleDataNotice message="Sample data — charts will use your recorded usage once monitoring is connected. Focus sessions are real." />
+            <UsageSourceNotice sampleMessage="Sample data — charts will use your recorded usage once monitoring is connected. Focus sessions are real." />
           </View>
           <View style={styles.grid}>
             <StatCard icon={Clock} label={multiDay ? 'Total monitored' : 'Monitored usage'} value={formatDuration(data.totalSeconds)} />

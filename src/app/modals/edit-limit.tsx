@@ -19,17 +19,19 @@ import {
 import { budgetPresets, validateLimitForm, warningPresets, type LimitForm } from '@/features/app-limits/limitSchema';
 import { ENFORCEMENT_AVAILABLE } from '@/features/app-limits/useLimits';
 import { sampleCatalog } from '@/features/sample/sampleCatalog';
-import { useSampleStore } from '@/features/sample/sampleStore';
+import { useDataStore } from '@/stores/dataStore';
 import { spacing } from '@/theme';
 
 /** Create a limit (`?packageName=`) or edit one (`?appId=`). */
 export default function EditLimitModal() {
   const { appId, packageName } = useLocalSearchParams<{ appId?: string; packageName?: string }>();
   const router = useRouter();
-  const existing = useSampleStore((s) => s.apps.find((a) => a.id === appId));
-  const addApp = useSampleStore((s) => s.addApp);
-  const updateLimit = useSampleStore((s) => s.updateLimit);
-  const removeApp = useSampleStore((s) => s.removeApp);
+  const existing = useDataStore((s) => s.apps.find((a) => a.id === appId));
+  const addApp = useDataStore((s) => s.addApp);
+  const updateLimit = useDataStore((s) => s.updateLimit);
+  const removeApp = useDataStore((s) => s.removeApp);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const catalogApp = sampleCatalog.find((c) => c.packageName === (existing?.packageName ?? packageName));
 
   const [form, setForm] = useState<LimitForm>({
@@ -48,21 +50,30 @@ export default function EditLimitModal() {
     );
   }
 
-  const save = () => {
+  const save = async () => {
+    if (saving) return;
     const result = validateLimitForm(form);
     if (!result.ok) {
       setErrors(result.errors);
       return;
     }
     setErrors({});
-    if (existing) {
-      updateLimit(existing.id, result.value);
-      router.back();
-    } else {
-      const id = addApp(catalogApp, result.value);
-      // Close add-app + this modal, land on Limits, then show the new app.
-      router.dismissTo('/limits');
-      router.push(`/app-details/${id}`);
+    setSaveError(null);
+    setSaving(true);
+    try {
+      if (existing) {
+        await updateLimit(existing.id, result.value);
+        router.back();
+      } else {
+        const id = await addApp(catalogApp, result.value);
+        // Close add-app + this modal, land on Limits, then show the new app.
+        router.dismissTo('/limits');
+        router.push(`/app-details/${id}`);
+      }
+    } catch {
+      setSaveError('Couldn’t save this limit. Nothing was changed — please try again.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -111,14 +122,19 @@ export default function EditLimitModal() {
       </GlassCard>
 
       <View style={styles.actions}>
-        <PrimaryButton testID="limit-save" label={existing ? 'Save changes' : 'Add limit'} size="lg" fullWidth onPress={save} />
+        {saveError ? (
+          <AugeText variant="caption" color="error" accessibilityRole="alert">
+            {saveError}
+          </AugeText>
+        ) : null}
+        <PrimaryButton testID="limit-save" label={existing ? 'Save changes' : 'Add limit'} size="lg" fullWidth loading={saving} onPress={save} />
         {existing ? (
           <ConfirmButton
             label="Remove app"
             confirmLabel="Tap again to remove"
             fullWidth
-            onConfirm={() => {
-              removeApp(existing.id);
+            onConfirm={async () => {
+              await removeApp(existing.id);
               router.dismissTo('/limits');
             }}
           />

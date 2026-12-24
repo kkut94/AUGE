@@ -36,6 +36,12 @@ type PreferenceData = {
   /** Strict mode waiting period before an extension, in seconds. */
   strictWaitSeconds: number;
   notifications: NotificationPreferences;
+  /**
+   * Show SAMPLE usage numbers so screens can be explored before monitoring
+   * exists. Off by default: AUGE never shows invented usage unless asked,
+   * and always labels it.
+   */
+  showSampleUsage: boolean;
 };
 
 export type PreferencesState = PreferenceData & {
@@ -50,6 +56,7 @@ export type PreferencesState = PreferenceData & {
   setEmergencyAccessEnabled: (value: boolean) => void;
   setDefaultExtensionMinutes: (value: number) => void;
   setNotification: (key: keyof NotificationPreferences, value: boolean) => void;
+  setShowSampleUsage: (value: boolean) => void;
 };
 
 export const PREFERENCES_STORAGE_KEY = 'auge.preferences';
@@ -66,6 +73,7 @@ export const defaultPreferences: PreferenceData = {
   defaultExtensionMinutes: 5,
   strictWaitSeconds: 30,
   notifications: { usageWarnings: true, limitReached: true, focusReminders: true, dailySummary: false, scheduleReminders: true },
+  showSampleUsage: false,
 };
 
 export const usePreferencesStore = create<PreferencesState>()(
@@ -83,6 +91,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       setEmergencyAccessEnabled: (emergencyAccessEnabled) => set({ emergencyAccessEnabled }),
       setDefaultExtensionMinutes: (defaultExtensionMinutes) => set({ defaultExtensionMinutes }),
       setNotification: (key, value) => set((s) => ({ notifications: { ...s.notifications, [key]: value } })),
+      setShowSampleUsage: (showSampleUsage) => set({ showSampleUsage }),
     }),
     {
       name: PREFERENCES_STORAGE_KEY,
@@ -101,6 +110,7 @@ export const usePreferencesStore = create<PreferencesState>()(
         defaultExtensionMinutes: s.defaultExtensionMinutes,
         strictWaitSeconds: s.strictWaitSeconds,
         notifications: s.notifications,
+        showSampleUsage: s.showSampleUsage,
       }),
     },
   ),

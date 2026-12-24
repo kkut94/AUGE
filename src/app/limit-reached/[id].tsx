@@ -35,10 +35,10 @@ export default function LimitReachedScreen() {
             <Hourglass size={40} color={colors.primary} strokeWidth={1.8} />
           </View>
           <AugeText variant="title" align="center" accessibilityRole="header">
-            Time's up for now.
+            Time’s up for now.
           </AugeText>
           <AugeText variant="body" color="textSecondary" align="center">
-            You've reached your daily limit{view ? ` for ${view.appName}` : ''}. Nice work noticing — this is a good moment to do something else.
+            You’ve reached your daily limit{view ? ` for ${view.appName}` : ''}. Nice work noticing — this is a good moment to do something else.
           </AugeText>
         </View>
 
